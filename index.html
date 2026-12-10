@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursive Self-Improvement: A Reinforcement Learning Formulation and a Survey</title>
+<meta name="description" content="A survey of self-improving and recursively self-improving AI systems, cast as reinforcement learning one level up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f7f8fb; --paper: rgba(255,255,255,.90); --paper-solid: #ffffff; --paper-soft: #f1f5f9;
+  --text: #0f172a; --muted: #667085; --line: #e4e7ec;
+  --accent: #1e3a8a; --accent-2: #92400e;
+  --accent-soft: rgba(30,58,138,.08); --amber-soft: rgba(146,64,14,.08);
+  --iter: #1e3a8a; --iter-soft: rgba(30,58,138,.09);
+  --rec: #92400e; --rec-soft: rgba(146,64,14,.10);
+  --ok: #15803d; --ok-soft: rgba(21,128,61,.10);
+  --shadow: 0 24px 80px rgba(15,23,42,.08); --radius: 28px;
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --title-gradient: linear-gradient(92deg, #0f172a 0%, #1e3a8a 42%, #92400e 78%, #111827 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #070b16; --paper: rgba(15,23,42,.82); --paper-solid: #101828; --paper-soft: #111827;
+    --text: #f8fafc; --muted: #a3b0c2; --line: rgba(148,163,184,.24);
+    --accent: #93a8d8; --accent-2: #d29a4a;
+    --accent-soft: rgba(148,163,184,.11); --amber-soft: rgba(210,154,74,.12);
+    --iter: #93a8d8; --iter-soft: rgba(147,168,216,.12);
+    --rec: #e0a458; --rec-soft: rgba(224,164,88,.13);
+    --ok: #4ade80; --ok-soft: rgba(74,222,128,.12);
+    --shadow: 0 24px 80px rgba(0,0,0,.35);
+    --title-gradient: linear-gradient(92deg, #f8fafc 0%, #a5b8e6 42%, #e0a458 78%, #f8fafc 100%);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; font-family: var(--sans); color: var(--text); line-height: 1.6;
+  background:
+    radial-gradient(circle at 14% -8%, rgba(30,58,138,.10), transparent 36rem),
+    radial-gradient(circle at 92% 2%, rgba(146,64,14,.09), transparent 32rem),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+p { margin: 0; }
+sup { font-size: .68em; line-height: 0; vertical-align: super; margin-left: 1px; }
+.page { width: min(1120px, 100% - 36px); margin: 0 auto; padding: 54px 0 76px; }
+
+/* hero */
+.hero { text-align: center; padding: 22px 0 38px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--paper-solid) 80%, transparent);
+  color: var(--muted); font-size: 13px; font-weight: 700; box-shadow: 0 8px 28px rgba(15,23,42,.04); }
+h1 { max-width: 1060px; margin: 22px auto 18px; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.0;
+  letter-spacing: -.06em; font-weight: 900; background: var(--title-gradient);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.subtitle { max-width: 860px; margin: 0 auto; color: var(--muted); font-size: clamp(17px, 2.2vw, 22px); line-height: 1.5; }
+.authors { margin: 26px auto 0; font-size: 16px; font-weight: 700; }
+.authors a { text-decoration: none; }
+.authors a:hover { text-decoration: underline; }
+.affil { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.notes { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+.button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper-solid); color: var(--text); font-weight: 750; font-size: 14px;
+  text-decoration: none; box-shadow: 0 8px 24px rgba(15,23,42,.043);
+  transition: transform .18s, border-color .18s, background .18s; }
+.button:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 44%, var(--line)); }
+.button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+.button.soon { color: var(--muted); cursor: default; }
+.button.soon:hover { transform: none; border-color: var(--line); }
+.button svg { width: 16px; height: 16px; flex: none; }
+.soon-tag { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--paper-soft); color: var(--muted); }
+
+/* cards */
+section { margin-top: 28px; }
+.card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow);
+  padding: clamp(24px, 4vw, 42px); overflow: hidden; backdrop-filter: blur(16px); }
+.section-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; margin-bottom: 20px; flex-wrap: wrap; }
+.kicker { margin: 0 0 8px; color: var(--accent); text-transform: uppercase; letter-spacing: .12em; font-weight: 900; font-size: 12px; }
+h2 { margin: 0; font-size: clamp(27px, 4vw, 44px); line-height: 1.06; letter-spacing: -.045em; font-weight: 900; }
+h3 { margin: 0 0 6px; font-size: 17px; line-height: 1.3; letter-spacing: -.01em; font-weight: 800; }
+.section-title > div { flex: 1 1 520px; min-width: 0; }
+.side-note { flex: 0 1 340px; max-width: 380px; color: var(--muted); font-size: 14px; }
+.lead { max-width: 860px; color: var(--muted); font-size: 16.5px; line-height: 1.7; }
+.lead + .lead { margin-top: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin-top: 24px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-top: 22px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 22px; }
+.mini { border: 1px solid var(--line); border-radius: 22px; padding: 20px; background: linear-gradient(180deg, var(--paper-solid), var(--paper-soft)); }
+.mini p { color: var(--muted); font-size: 14.5px; }
+.num { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-bottom: 14px; border-radius: 12px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 900; font-size: 13px; }
+
+/* framework diagram */
+.framework { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 14px; align-items: stretch; margin-top: 24px; }
+.fw-col { display: grid; gap: 14px; }
+.comp { border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; background: linear-gradient(180deg, var(--paper-solid), var(--paper-soft)); }
+.comp .sym { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; color: var(--accent-2); }
+.comp .rl { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px; background: var(--amber-soft); color: var(--accent-2); font-size: 12px; font-weight: 800; }
+.comp p { color: var(--muted); font-size: 14px; }
+.agent { display: flex; flex-direction: column; justify-content: center; border: 2px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 24px; padding: 22px; background: var(--accent-soft); text-align: center; }
+.agent h3 { font-size: 20px; }
+.agent .rl { margin: 6px auto 14px; display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--paper-solid); color: var(--accent); font-size: 12px; font-weight: 800; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.chip { display: inline-flex; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper-solid); font-size: 12px; font-weight: 700; color: var(--text); }
+.loop { margin-top: 18px; display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border-radius: 20px; border: 1px dashed color-mix(in srgb, var(--accent-2) 45%, var(--line)); background: var(--amber-soft); }
+.loop svg { width: 26px; height: 26px; flex: none; color: var(--accent-2); margin-top: 2px; }
+.loop p { font-size: 14.5px; color: var(--text); }
+
+/* levels */
+.levels { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 12px; margin-top: 24px; }
+.lv-head { display: flex; align-items: flex-end; padding: 0 6px 2px; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.lv-row { display: flex; flex-direction: column; justify-content: center; padding: 14px; border-radius: 18px; font-weight: 800; font-size: 14px; }
+.lv-row small { display: block; margin-top: 2px; font-weight: 600; color: var(--muted); font-size: 12px; }
+.lv-row.iter { background: var(--iter-soft); color: var(--iter); }
+.lv-row.rec { background: var(--rec-soft); color: var(--rec); }
+.lv { border: 1px solid var(--line); border-radius: 22px; padding: 18px; background: linear-gradient(180deg, var(--paper-solid), var(--paper-soft)); cursor: pointer; transition: transform .18s, border-color .18s; text-align: left; font: inherit; color: inherit; }
+.lv:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.lv .badge-l { display: inline-flex; align-items: baseline; gap: 8px; font-size: 26px; font-weight: 900; letter-spacing: -.03em; }
+.lv.iter .badge-l { color: var(--iter); } .lv.rec .badge-l { color: var(--rec); }
+.lv .count { font-size: 13px; font-weight: 800; color: var(--muted); }
+.lv p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.lv .ex { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+.pill { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper-solid); font-size: 11.5px; font-weight: 700; color: var(--text); }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.mode { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; background: var(--paper-soft); }
+.mode .big { font-size: 30px; font-weight: 900; letter-spacing: -.04em; line-height: 1; min-width: 46px; }
+.mode.explicit .big { color: var(--ok); } .mode.implicit .big { color: var(--rec); }
+.mode p { color: var(--muted); font-size: 14px; }
+
+/* timeline */
+.track-label { display: flex; align-items: center; gap: 10px; margin: 26px 0 10px; font-weight: 900; font-size: 14px; }
+.track-label .dot { width: 10px; height: 10px; border-radius: 99px; }
+.track-label.iter .dot { background: var(--iter); } .track-label.rec .dot { background: var(--rec); }
+.track-label span.sub { color: var(--muted); font-weight: 600; font-size: 13px; }
+.timeline-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+.timeline-grid.rec { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.timebox { min-height: 120px; border: 1px solid var(--line); border-radius: 20px; padding: 16px; background: linear-gradient(180deg, var(--paper-solid), var(--paper-soft)); }
+.timebox .date { color: var(--accent); font-size: 13px; font-weight: 900; margin-bottom: 8px; }
+.timeline-grid.rec .date { color: var(--rec); }
+.timebox .pill { margin: 3px 4px 3px 0; }
+.timebox .pill i { font-style: normal; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.caption { margin-top: 14px; color: var(--muted); font-size: 13px; }
+
+/* organization */
+.org { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 22px; }
+.org .mini { padding: 18px; }
+.org .sec { color: var(--accent); font-weight: 900; font-size: 13px; margin-bottom: 6px; }
+.org ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+.org li { margin: 3px 0; }
+
+/* findings */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 22px; }
+.stat { border: 1px solid var(--line); border-radius: 20px; padding: 18px; background: linear-gradient(180deg, var(--paper-solid), var(--paper-soft)); }
+.stat .v { font-size: 34px; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.stat .k { margin-top: 8px; color: var(--muted); font-size: 13.5px; }
+.finding-list { display: grid; gap: 10px; margin-top: 18px; }
+.finding { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; color: var(--text); font-size: 15px; }
+.finding svg { width: 22px; height: 22px; color: var(--accent); margin-top: 1px; }
+
+/* explorer */
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; }
+.seg { display: inline-flex; padding: 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper-soft); gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.seg button.on { background: var(--paper-solid); color: var(--text); box-shadow: 0 2px 10px rgba(15,23,42,.08); }
+.search { flex: 1 1 220px; min-width: 200px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper-solid); color: var(--text); font: inherit; font-size: 14px; }
+.search:focus { outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 1px; }
+.result-count { margin-top: 14px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.table-wrap { margin-top: 10px; border: 1px solid var(--line); border-radius: 20px; overflow: auto; max-height: 640px; background: var(--paper-solid); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { position: sticky; top: 0; z-index: 1; text-align: left; padding: 12px 14px; background: var(--paper-soft); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td .name { font-weight: 800; }
+td .title { color: var(--muted); font-size: 13px; margin-top: 2px; }
+td .venue { white-space: nowrap; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+td a.ax { text-decoration: none; display: inline-flex; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; background: rgba(179,27,27,.09); color: #b31b1b; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { td a.ax { background: rgba(248,113,113,.14); color: #fca5a5; } }
+.lvl { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+.lvl.L1, .lvl.L2 { background: var(--iter-soft); color: var(--iter); }
+.lvl.L3, .lvl.L4 { background: var(--rec-soft); color: var(--rec); }
+.md { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.md.Explicit { background: var(--ok-soft); color: var(--ok); }
+.md.Implicit { background: var(--amber-soft); color: var(--accent-2); }
+.dash { color: var(--muted); }
+.upd { font-size: 13px; color: var(--text); }
+.upd small { display: block; color: var(--muted); font-size: 12px; }
+.empty { padding: 30px; text-align: center; color: var(--muted); }
+.table-note { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+/* evaluation */
+.eval-objs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-top: 22px; }
+.tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--paper-solid); font-size: 12px; font-weight: 700; }
+.bench { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+.bench .mini h3 { font-size: 15px; }
+.bench .mini .tags { margin-top: 8px; }
+.subhead { margin-top: 30px; font-size: 13px; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+
+/* challenges */
+.challenge-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+.challenge-list { display: grid; gap: 10px; counter-reset: challenge; }
+.challenge-list.new { counter-reset: challenge 4; }
+.group-label { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+.group-label.iter { color: var(--iter); } .group-label.rec { color: var(--rec); }
+.challenge { counter-increment: challenge; display: grid; grid-template-columns: 44px 1fr; gap: 13px; border: 1px solid var(--line); border-radius: 20px; padding: 16px; background: color-mix(in srgb, var(--paper-soft) 86%, transparent); }
+.challenge::before { content: counter(challenge, decimal-leading-zero); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 15px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 900; }
+.challenge-list.new .challenge::before { background: var(--rec-soft); color: var(--rec); }
+.challenge h3 { font-size: 16px; }
+.challenge p { color: var(--muted); font-size: 14.5px; }
+.takeaway { margin-top: 18px; padding: 18px 20px; border-radius: 20px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 15.5px; }
+
+/* bibtex */
+.bib-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+pre { margin: 0; padding: 18px; border-radius: 20px; background: #101828; color: #e4e7ec; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+.copy { cursor: pointer; }
+.footer { margin-top: 34px; text-align: center; color: var(--muted); font-size: 13px; }
+.footer a { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .grid-3, .eval-objs { grid-template-columns: 1fr; }
+  .framework { grid-template-columns: 1fr; }
+  .timeline-grid, .timeline-grid.rec, .org, .stats, .bench { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .challenge-groups, .modes { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .page { padding-top: 30px; }
+  .timeline-grid, .timeline-grid.rec, .org, .stats, .bench, .grid-2 { grid-template-columns: 1fr; }
+  .levels { grid-template-columns: 1fr; }
+  .lv-head, .lv-row { display: none; }
+  th.hide-sm, td.hide-sm { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="hero">
+  <div class="eyebrow">Survey · Recursive Self-Improvement · Reinforcement Learning</div>
+  <h1>Recursive Self-Improvement: A Reinforcement Learning Formulation and a Survey</h1>
+  <p class="subtitle">How AI agents improve themselves, when that improvement becomes recursive, and what reinforcement learning tells us about the problems it inherits.</p>
+  <p class="authors">Yudi Zhang<sup>1</sup>, <a href="mailto:t.huang2@exeter.ac.uk">Tianjin Huang</a><sup>2,†</sup></p>
+  <p class="affil"><sup>1</sup>Delft University of Technology, <sup>2</sup>University of Exeter</p>
+  <p class="notes"><sup>†</sup>Corresponding Author</p>
+  <div class="buttons">
+    <span class="button soon" title="The arXiv version will be linked here once it is released.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      Paper <span class="soon-tag">arXiv soon</span></span>
+    <a class="button primary" href="https://github.com/TianjinYellow/Awesome-Recursive-Self-Improvement">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      Paper List</a>
+    <a class="button" href="#bibtex">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+      BibTeX</a>
+    <a class="button" href="mailto:t.huang2@exeter.ac.uk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+      Contact</a>
+  </div>
+</header>
+
+<section id="abstract" class="card">
+  <p class="kicker">Abstract</p>
+  <h2>Self-improvement, one level up</h2>
+  <p class="lead" style="margin-top:18px">The idea of a machine that improves itself is as old as artificial intelligence, and foundation models have turned it from a thought experiment into engineering practice. Its most ambitious form is recursive self-improvement (RSI), in which a system improves its own improver so that each gain makes later gains larger. Yet the term now covers systems as different as a model fine-tuned on its own outputs and an agent that rewrites its own learning procedure, and whether recursion pays off is rarely tested.</p>
+  <p class="lead">In this survey, we ask what makes self-improvement recursive and which problems it inherits from reinforcement learning (RL). We describe a self-improving system as an agent system and four components that improve it, cast self-improvement as RL with the agent system as the policy, and call it recursive when the improver also updates itself while the agent system becomes stronger.</p>
+  <div class="grid-3">
+    <div class="mini"><span class="num">01</span><h3>A definition</h3><p>An agent system and four components (environment, criteria, improver, validation), with a criterion for recursion that a method's description decides.</p></div>
+    <div class="mini"><span class="num">02</span><h3>An RL formulation</h3><p>Self-improvement as a two-level decision process: an update of the improver is a step of policy improvement on the outer policy.</p></div>
+    <div class="mini"><span class="num">03</span><h3>A systematic review</h3><p>Methods graded by mechanism (L1 to L4), separately from the evidence of improver gain, plus evaluation practice and seven open challenges.</p></div>
+  </div>
+</section>
+
+<section id="framework" class="card">
+  <div class="section-title">
+    <div><p class="kicker">Framework</p><h2>An agent system and four components that improve it</h2></div>
+    <p class="side-note">With the four components fixed by the designer, self-improvement is RL with the agent system as the policy.</p>
+  </div>
+  <div class="framework">
+    <div class="fw-col">
+      <div class="comp"><h3>Environment <span class="sym">E</span></h3><p>Supplies the tasks the agent system acts on.</p><span class="rl">RL: experience</span></div>
+      <div class="comp"><h3>Criteria <span class="sym">C</span></h3><p>Score the agent system's experience, from tests and verifiers to learned judges.</p><span class="rl">RL: reward</span></div>
+    </div>
+    <div class="agent">
+      <p class="kicker" style="margin-bottom:4px">Evolution object</p>
+      <h3>Agent system</h3>
+      <span class="rl">RL: policy</span>
+      <div class="chips">
+        <span class="chip">Model weights</span><span class="chip">Prompts &amp; control code</span><span class="chip">Tools &amp; skills</span><span class="chip">Memory</span><span class="chip">World model</span><span class="chip">Multi-agent structure</span>
+      </div>
+    </div>
+    <div class="fw-col">
+      <div class="comp"><h3>Improver <span class="sym">U</span></h3><p>Updates the agent system, for example by fine-tuning, search, or rewriting code.</p><span class="rl">RL: learning algorithm</span></div>
+      <div class="comp"><h3>Validation <span class="sym">Val</span></h3><p>Measures how much an update improves the system and decides whether it is kept.</p><span class="rl">RL: held-out evaluation</span></div>
+    </div>
+  </div>
+  <div class="loop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+    <p><strong>Recursion is policy improvement one level up.</strong> When the improver also updates itself, the four components act as the policy of an outer decision process over agent systems: an update of the improver is a step of policy improvement on this outer policy, and validation is its policy-evaluation step. The external objective <em>J</em> stays outside the system's reach.</p>
+  </div>
+</section>
+
+<section id="levels" class="card">
+  <div class="section-title">
+    <div><p class="kicker">Taxonomy</p><h2>From iterative to recursive: four levels</h2></div>
+    <p class="side-note">Click a level to open its methods in the explorer below. Counts are the methods listed in the survey's tables.</p>
+  </div>
+  <div class="levels">
+    <div class="lv-head"></div>
+    <div class="lv-head"><span><em>E</em>, <em>C</em>, and <em>Val</em> fixed</span></div>
+    <div class="lv-head"><span><em>E</em>, <em>C</em>, or <em>Val</em> co-evolving</span></div>
+    <div class="lv-row iter">Static improver<small>Iterative (ISI)</small></div>
+    <button class="lv iter" data-level="L1" type="button"><span class="badge-l">L1 <span class="count">51 methods</span></span><h3>Fixed environment, criteria, and validation</h3><p>The designer fixes <em>E</em>, <em>C</em>, <em>U</em>, and <em>Val</em>; only the agent system evolves.</p><div class="ex"><span class="pill">STaR</span><span class="pill">Reflexion</span><span class="pill">Voyager</span><span class="pill">OPRO</span><span class="pill">ADAS</span><span class="pill">GEPA</span></div></button><button class="lv iter" data-level="L2" type="button"><span class="badge-l">L2 <span class="count">28 methods</span></span><h3>Co-evolving environment, criteria, and validation</h3><p>A static improver also updates the environment or the criteria, e.g. by proposing its own tasks or training its own judge.</p><div class="ex"><span class="pill">WebRL</span><span class="pill">Absolute Zero</span><span class="pill">CURE</span><span class="pill">LaSeR</span><span class="pill">SPADE</span></div></button>
+    <div class="lv-row rec">Self-updating improver<small>Recursive (RSI)</small></div>
+    <button class="lv rec" data-level="L3" type="button"><span class="badge-l">L3 <span class="count">40 methods</span></span><h3>Fixed environment, criteria, and validation</h3><p>The improver updates itself, while <em>E</em>, <em>C</em>, and <em>Val</em> stay fixed.</p><div class="ex"><span class="pill">STOP</span><span class="pill">Gödel Agent</span><span class="pill">DGM</span><span class="pill">SEAL</span><span class="pill">HGM</span><span class="pill">SICA</span></div></button><button class="lv rec" data-level="L4" type="button"><span class="badge-l">L4 <span class="count">2 methods</span></span><h3>Co-evolving environment, criteria, and validation</h3><p>The improver updates itself and at least one of <em>E</em>, <em>C</em>, or <em>Val</em>.</p><div class="ex"><span class="pill">RQGM</span><span class="pill">HASE</span></div></button>
+  </div>
+  <p class="subhead">Improvement mode of recursive methods</p>
+  <div class="modes">
+    <div class="mode explicit"><div class="big">18</div><div><h3>Explicit</h3><p>The signal that directs a self-update measures what the updated improver goes on to produce: descendant performance, meta-utility, or a paired old-versus-new comparison.</p></div></div>
+    <div class="mode implicit"><div class="big">24</div><div><h3>Implicit</h3><p>Self-updates are selected by the task score of the updated agent alone, or accepted without a measured signal.</p></div></div>
+  </div>
+</section>
+
+<section id="timeline" class="card">
+  <div class="section-title">
+    <div><p class="kicker">Timeline</p><h2>Self-improving systems over time</h2></div>
+    <p class="side-note">A selection of works by the year of their first public version, with the institution of the first author (Fig. 1 of the survey).</p>
+  </div>
+  <div class="track-label iter"><span class="dot"></span>Iterative self-improvement <span class="sub">L1 and L2: the improver is static</span></div>
+  <div class="timeline-grid"><div class="timebox"><div class="date">2022–2023</div><span class="pill">STaR<i>Stanford</i></span><span class="pill">Const. AI<i>Anthropic</i></span><span class="pill">Self-Instruct<i>UW</i></span><span class="pill">Reflexion<i>Northeastern</i></span><span class="pill">Voyager<i>NVIDIA</i></span><span class="pill">OPRO<i>DeepMind</i></span><span class="pill">Promptbreeder<i>DeepMind</i></span><span class="pill">FunSearch<i>DeepMind</i></span></div><div class="timebox"><div class="date">2024</div><span class="pill">Self-Rewarding<i>Meta</i></span><span class="pill">TextGrad<i>Stanford</i></span><span class="pill">ADAS<i>UBC</i></span><span class="pill">SCoRe<i>DeepMind</i></span><span class="pill">AFlow<i>DeepWisdom</i></span></div><div class="timebox"><div class="date">2025</div><span class="pill">rStar-Math<i>Microsoft</i></span><span class="pill">STP<i>Stanford</i></span><span class="pill">TTRL<i>Tsinghua</i></span><span class="pill">Absolute Zero<i>Tsinghua</i></span><span class="pill">AlphaEvolve<i>DeepMind</i></span><span class="pill">CURE<i>UChicago</i></span><span class="pill">GEPA<i>Berkeley</i></span><span class="pill">SvS<i>UCLA</i></span><span class="pill">SQLM<i>CMU</i></span><span class="pill">LaSeR<i>RUC</i></span><span class="pill">ACE<i>Stanford</i></span><span class="pill">ASL<i>CASIA</i></span><span class="pill">SSR<i>Meta</i></span><span class="pill">Search Self-play<i>Alibaba</i></span><span class="pill">MemEvolve<i>OPPO</i></span></div><div class="timebox"><div class="date">2026</div><span class="pill">SOAR<i>MIT</i></span><span class="pill">Dr. Zero<i>Meta</i></span><span class="pill">AC/DC<i>Sakana AI</i></span><span class="pill">TacoMAS<i>CMU</i></span><span class="pill">EvoEnv<i>Tencent</i></span><span class="pill">SPADE<i>UW</i></span><span class="pill">CrossFit<i>Rutgers</i></span><span class="pill">RRSI<i>Google</i></span><span class="pill">MindMemOS<i>Huawei</i></span><span class="pill">Dream-RSI<i>Google</i></span><span class="pill">FAULT<i>Alibaba</i></span><span class="pill">EmbodiedRSI<i>Columbia</i></span></div></div>
+  <div class="track-label rec"><span class="dot"></span>Recursive self-improvement <span class="sub">L3 and L4: the improver updates itself</span></div>
+  <div class="timeline-grid rec"><div class="timebox"><div class="date">2023–2024</div><span class="pill">STOP<i>Microsoft</i></span><span class="pill">Gödel Agent<i>PKU</i></span></div><div class="timebox"><div class="date">2025</div><span class="pill">SICA<i>Bristol</i></span><span class="pill">DGM<i>UBC</i></span><span class="pill">SEAL<i>MIT</i></span><span class="pill">HGM<i>KAUST</i></span></div><div class="timebox"><div class="date">2026</div><span class="pill">Self-edit templates<i>CMU</i></span><span class="pill">GEA<i>UCSB</i></span><span class="pill">MASS<i>Stanford</i></span><span class="pill">Hyperagents<i>UBC</i></span><span class="pill">Sleep<i>Google</i></span><span class="pill">Red Queen GM<i>Cambridge</i></span><span class="pill">MetaSkill<i>LMU</i></span><span class="pill">MGM<i>UESTC</i></span><span class="pill">SIFT<i>MIT</i></span><span class="pill">HMED<i>CUHK</i></span><span class="pill">RSIPO<i>CUHK</i></span><span class="pill">Self-WSP<i>CMU</i></span></div></div>
+</section>
+
+<section id="organization" class="card">
+  <p class="kicker">Overview</p>
+  <h2>Survey organization</h2>
+  <div class="org">
+    <div class="mini"><div class="sec">Section 2</div><h3>Defining RSI</h3><ul><li>Agent system, components, and recursion</li><li>A two-level RL formulation</li><li>Mechanism and evidence</li></ul></div>
+    <div class="mini"><div class="sec">Section 3</div><h3>From iterative to recursive</h3><ul><li>Iterative self-improvement (L1, L2)</li><li>Recursive self-improvement (L3, L4)</li><li>Recursion in effect: evidence of improver gain</li></ul></div>
+    <div class="mini"><div class="sec">Section 4</div><h3>Evaluation</h3><ul><li>Objects of evaluation</li><li>Benchmarks</li><li>Pitfalls in current practice</li></ul></div>
+    <div class="mini"><div class="sec">Section 5</div><h3>Challenges</h3><ul><li>Four inherited from RL</li><li>Three new to RSI</li></ul></div>
+  </div>
+</section>
+
+<section id="findings" class="card">
+  <div class="section-title">
+    <div><p class="kicker">Findings</p><h2>A gap between mechanism and evidence</h2></div>
+    <p class="side-note">Systems whose improver updates itself already exist, but whether such updates make later improvement larger remains largely untested.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="v">79</div><div class="k">iterative methods in the tables (L1 and L2)</div></div>
+    <div class="stat"><div class="v">42</div><div class="k">recursive methods (L3 and L4)</div></div>
+    <div class="stat"><div class="v">2</div><div class="k">at L4; only one updates its own validation</div></div>
+    <div class="stat"><div class="v">0</div><div class="k">report improver gain over successive rounds</div></div>
+  </div>
+  <div class="finding-list">
+    <div class="finding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><p>Among methods that update a component besides the agent system, most update the environment, less often the criteria, with a static improver: they are iterative, at L2.</p></div><div class="finding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><p>Recursion appears in fewer methods, mostly in the code, prompts, and skills of a harness on top of a frozen model, and in a few that learn to direct the updates of their own weights.</p></div><div class="finding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><p>Of the 42 recursive methods, 18 direct the improver&#x27;s updates by an explicit signal; the others select them by the task score of the updated agent alone or without a measured signal.</p></div><div class="finding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><p>Validation is updated only in RQGM, by an improver that updates itself; HASE updates a criterion against an oracle. The harnesses and structure of multi-agent systems are nearly untouched by recursion.</p></div><div class="finding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><p>No method in our search reports improver gain over successive rounds: an updated improver that, run from the same agent system, yields more growth of the external objective than its predecessor.</p></div>
+  </div>
+</section>
+
+<section id="explorer" class="card">
+  <div class="section-title">
+    <div><p class="kicker">Review</p><h2>Explore the methods</h2></div>
+    <p class="side-note">Every method in the survey's tables, with its level, what it updates, and, for recursive methods, its improvement mode.</p>
+  </div>
+  <div class="controls">
+    <div class="seg" id="f-level" role="group" aria-label="Filter by level">
+      <button class="on" data-v="all">All</button><button data-v="L1">L1</button><button data-v="L2">L2</button><button data-v="L3">L3</button><button data-v="L4">L4</button>
+    </div>
+    <div class="seg" id="f-mode" role="group" aria-label="Filter by improvement mode">
+      <button class="on" data-v="all">Any mode</button><button data-v="Explicit">Explicit</button><button data-v="Implicit">Implicit</button>
+    </div>
+    <input class="search" id="f-q" type="search" placeholder="Search methods, titles, components…" aria-label="Search methods">
+  </div>
+  <p class="result-count" id="count"></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Method</th><th>Level</th><th class="hide-sm">Updates</th><th>Mode</th><th class="hide-sm">Venue</th><th>Link</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="table-note">† Provisional level or mode, to be confirmed from the full text. The full list with all links is maintained in the <a href="https://github.com/TianjinYellow/Awesome-Recursive-Self-Improvement">GitHub repository</a>.</p>
+</section>
+
+<section id="evaluation" class="card">
+  <div class="section-title">
+    <div><p class="kicker">Evaluation</p><h2>What to measure, and where</h2></div>
+    <p class="side-note">A self-improving system is a process, not a fixed artifact, so a single final score captures little of what matters.</p>
+  </div>
+  <div class="eval-objs">
+    <div class="mini"><span class="num">A</span><h3>The agent system</h3><p>How good the system becomes, how fast, at what cost, and whether gains transfer.</p><div class="tags"><span class="tag">Level</span><span class="tag">Trajectory</span><span class="tag">Rate</span><span class="tag">Cost</span><span class="tag">Generality</span></div></div>
+    <div class="mini"><span class="num">B</span><h3>The improver</h3><p>Improver gain: does an updated improver, run from the same agent system and budget, produce more growth than its predecessor?</p><div class="tags"><span class="tag">Ablations</span><span class="tag">Descendants' success</span><span class="tag">Restored-state comparisons</span></div></div>
+    <div class="mini"><span class="num">C</span><h3>The criteria</h3><p>A claim about <em>J</em> holds only as far as <em>C</em> tracks <em>J</em> on the states the policy reaches.</p><div class="tags"><span class="tag">Agreement with ground truth</span><span class="tag">Robustness to shift</span><span class="tag">Collusion tests</span></div></div>
+  </div>
+  <p class="subhead">Benchmarks by protocol</p>
+  <div class="bench"><div class="mini"><h3>Episodic &amp; open-ended <span class="count" style="color:var(--muted);font-weight:800">· 8</span></h3><p>Each task is solved independently; improvement is measured by re-running the benchmark.</p><div class="tags"><span class="tag">SWE-bench</span><span class="tag">MLE-bench</span><span class="tag">GAIA</span><span class="tag">WebArena</span><span class="tag">OSWorld</span><span class="tag">ALFWorld</span><span class="tag">MATH</span><span class="tag">MineDojo</span></div></div><div class="mini"><h3>Streaming <span class="count" style="color:var(--muted);font-weight:800">· 5</span></h3><p>Tasks arrive in sequence; does experience on earlier tasks improve later ones?</p><div class="tags"><span class="tag">StreamBench</span><span class="tag">Evo-Memory</span><span class="tag">SEA-Eval</span><span class="tag">AgentStream</span><span class="tag">FinEvo-Bench</span></div></div><div class="mini"><h3>Self-evolution <span class="count" style="color:var(--muted);font-weight:800">· 2</span></h3><p>Learning tasks and test tasks are separated, so a gain can be attributed to the update.</p><div class="tags"><span class="tag">GDPevo</span><span class="tag">SEAGym</span></div></div><div class="mini"><h3>Benchmarks of the improver <span class="count" style="color:var(--muted);font-weight:800">· 3</span></h3><p>An agent is scored by the system it builds or improves, using a hidden evaluator.</p><div class="tags"><span class="tag">Meta-Agent Challenge</span><span class="tag">AI4AI-Bench</span><span class="tag">RSIGym</span></div></div></div>
+  <p class="subhead">Pitfalls in current practice</p>
+  <div class="grid-3" style="margin-top:14px">
+    <div class="mini"><h3>Overfitting to the selection set</h3><p>Selecting the best of many variants on the same data inflates scores: the winner's curse.</p></div>
+    <div class="mini"><h3>Exploitable benchmarks and judges</h3><p>Weak tests, leaked solutions, and judge biases become targets for a self-updating improver.</p></div>
+    <div class="mini"><h3>Uncontrolled comparisons</h3><p>Single runs hide variance, and cheaper baselines such as repeated sampling are often left out.</p></div>
+  </div>
+</section>
+
+<section id="challenges" class="card">
+  <div class="section-title">
+    <div><p class="kicker">Challenges</p><h2>Seven open challenges</h2></div>
+    <p class="side-note">Four are inherited from RL and made harder when the system updates its own components; three are new to RSI.</p>
+  </div>
+  <div class="challenge-groups">
+    <div>
+      <div class="group-label iter">Inherited from RL</div>
+      <div class="challenge-list">
+        <div class="challenge"><div><h3>Credit assignment</h3><p>Rewards are sparse, noisy, and delayed. Did performance improve because of a better agent or a better improver?</p></div></div>
+        <div class="challenge"><div><h3>Exploration–exploitation</h3><p>Every step needs an expensive evaluation, LLM proposers favor familiar edits, and selecting the best noisy score rewards noise.</p></div></div>
+        <div class="challenge"><div><h3>Learning-objective shift</h3><p>Updating the criteria or the validation moves the reward and the acceptance standard during learning.</p></div></div>
+        <div class="challenge"><div><h3>Catastrophic forgetting</h3><p>Updating the environment shifts the task distribution, and harness updates can lose skills or memories.</p></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="group-label rec">New to RSI</div>
+      <div class="challenge-list new">
+        <div class="challenge"><div><h3>Tampering with the reward</h3><p>Updates of <em>C</em>, <em>U</em>, or <em>Val</em> can reach the components that judge the system.</p></div></div>
+        <div class="challenge"><div><h3>The cost of recursion</h3><p>Judging one update of the improver is itself a run of the improvement process, so testing whether gains compound is costly.</p></div></div>
+        <div class="challenge"><div><h3>Deployment at enterprise and personal scale</h3><p>Objectives become the goals of users and organizations, observed through sparse feedback, with private data and per-user systems.</p></div></div>
+      </div>
+      <div class="takeaway">Most of the challenges come back to one requirement: progress must be measured by an evaluator that the system cannot reach while it updates itself.</div>
+    </div>
+  </div>
+</section>
+
+<section id="bibtex" class="card">
+  <div class="bib-head">
+    <div><p class="kicker">Citation</p><h2>BibTeX</h2></div>
+    <button class="button copy" id="copy-bib" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>Copy</span></button>
+  </div>
+  <pre id="bib-text">@misc{zhang2026rsisurvey,
+  title  = {Recursive Self-Improvement: A Reinforcement Learning Formulation and a Survey},
+  author = {Yudi Zhang and Tianjin Huang},
+  year   = {2026},
+  url    = {https://github.com/TianjinYellow/Awesome-Recursive-Self-Improvement}
+}</pre>
+</section>
+
+<footer class="footer">
+  <p>© 2026 Yudi Zhang and Tianjin Huang · <a href="https://github.com/TianjinYellow/Awesome-Recursive-Self-Improvement">Paper list on GitHub</a></p>
+</footer>
+
+</main>
+<script>
+const DATA = [{"name": "STaR", "nameHtml": "STaR", "title": "STaR: Bootstrapping Reasoning With Reasoning", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "NeurIPS '22", "url": "https://arxiv.org/abs/2203.14465", "linkLabel": "arXiv"}, {"name": "LMSI", "nameHtml": "LMSI", "title": "Large Language Models Can Self-Improve", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "EMNLP '23", "url": "https://arxiv.org/abs/2210.11610", "linkLabel": "arXiv"}, {"name": "Reflexion", "nameHtml": "Reflexion", "title": "Reflexion: Language Agents with Verbal Reinforcement Learning", "level": "L1", "prov": false, "mode": "", "comp": "Memory", "upd": "Updates harness", "venue": "NeurIPS '23", "url": "https://arxiv.org/abs/2303.11366", "linkLabel": "arXiv"}, {"name": "Voyager", "nameHtml": "Voyager", "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models", "level": "L1", "prov": false, "mode": "", "comp": "Tools and skills", "upd": "Updates harness", "venue": "TMLR '24", "url": "https://arxiv.org/abs/2305.16291", "linkLabel": "arXiv"}, {"name": "OPRO", "nameHtml": "OPRO", "title": "Large Language Models as Optimizers", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "ICLR '24", "url": "https://arxiv.org/abs/2309.03409", "linkLabel": "arXiv"}, {"name": "EvoPrompt", "nameHtml": "EvoPrompt", "title": "EvoPrompt: Connecting LLMs with Evolutionary Algorithms Yields Powerful Prompt Optimizers", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "ICLR '24", "url": "https://arxiv.org/abs/2309.08532", "linkLabel": "arXiv"}, {"name": "ReSTEM", "nameHtml": "ReST<sup>EM<\/sup>", "title": "Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "TMLR '24", "url": "https://arxiv.org/abs/2312.06585", "linkLabel": "arXiv"}, {"name": "Self-Rewarding", "nameHtml": "Self-Rewarding", "title": "Self-Rewarding Language Models", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "ICML '24", "url": "https://arxiv.org/abs/2401.10020", "linkLabel": "arXiv"}, {"name": "GPTSwarm", "nameHtml": "GPTSwarm", "title": "Language Agents as Optimizable Graphs", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "ICML '24", "url": "https://arxiv.org/abs/2402.16823", "linkLabel": "arXiv"}, {"name": "TextGrad", "nameHtml": "TextGrad", "title": "TextGrad: Automatic \"Differentiation\" via Text", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '24", "url": "https://arxiv.org/abs/2406.07496", "linkLabel": "arXiv"}, {"name": "Meta-Rewarding", "nameHtml": "Meta-Rewarding", "title": "Meta-Rewarding Language Models: Self-Improving Alignment with LLM-as-a-Meta-Judge", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "EMNLP '25", "url": "https://arxiv.org/abs/2407.19594", "linkLabel": "arXiv"}, {"name": "ADAS", "nameHtml": "ADAS", "title": "Automated Design of Agentic Systems", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "ICLR '25", "url": "https://arxiv.org/abs/2408.08435", "linkLabel": "arXiv"}, {"name": "SCoRe", "nameHtml": "SCoRe", "title": "Training Language Models to Self-Correct via Reinforcement Learning", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "ICLR '25", "url": "https://arxiv.org/abs/2409.12917", "linkLabel": "arXiv"}, {"name": "AFlow", "nameHtml": "AFlow", "title": "AFlow: Automating Agentic Workflow Generation", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "ICLR '25", "url": "https://arxiv.org/abs/2410.10762", "linkLabel": "arXiv"}, {"name": "G-Designer", "nameHtml": "G-Designer", "title": "G-Designer: Architecting Multi-agent Communication Topologies via Graph Neural Networks", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "ICML '25", "url": "https://arxiv.org/abs/2410.11782", "linkLabel": "arXiv"}, {"name": "Multiagent fine-tuning", "nameHtml": "Multiagent fine-tuning", "title": "Multiagent Finetuning: Self Improvement with Diverse Reasoning Chains", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "ICLR '25", "url": "https://arxiv.org/abs/2501.05707", "linkLabel": "arXiv"}, {"name": "MASS", "nameHtml": "MASS", "title": "Multi-Agent Design: Optimizing Agents with Better Prompts and Topologies", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "ICLR '26", "url": "https://arxiv.org/abs/2502.02533", "linkLabel": "arXiv"}, {"name": "ToolMaker", "nameHtml": "ToolMaker", "title": "LLM Agents Making Agent Tools", "level": "L1", "prov": false, "mode": "", "comp": "Tools and skills", "upd": "Updates harness", "venue": "ACL '25", "url": "https://arxiv.org/abs/2502.11705", "linkLabel": "arXiv"}, {"name": "SkillWeaver", "nameHtml": "SkillWeaver", "title": "SkillWeaver: Web Agents can Self-Improve by Discovering and Honing Skills", "level": "L1", "prov": false, "mode": "", "comp": "Tools and skills", "upd": "Updates harness", "venue": "arXiv '25", "url": "https://arxiv.org/abs/2504.07079", "linkLabel": "arXiv"}, {"name": "Dynamic Cheatsheet", "nameHtml": "Dynamic Cheatsheet", "title": "Dynamic Cheatsheet: Test-Time Learning with Adaptive Memory", "level": "L1", "prov": false, "mode": "", "comp": "Memory", "upd": "Updates harness", "venue": "EACL '26", "url": "https://arxiv.org/abs/2504.07952", "linkLabel": "arXiv"}, {"name": "TTRL", "nameHtml": "TTRL", "title": "TTRL: Test-Time Reinforcement Learning", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "NeurIPS '25", "url": "https://arxiv.org/abs/2504.16084", "linkLabel": "arXiv"}, {"name": "Alita", "nameHtml": "Alita", "title": "Alita: Generalist Agent Enabling Scalable Agentic Reasoning with Minimal Predefinition and Maximal Self-Evolution", "level": "L1", "prov": false, "mode": "", "comp": "Tools and skills", "upd": "Updates harness", "venue": "arXiv '25", "url": "https://arxiv.org/abs/2505.20286", "linkLabel": "arXiv"}, {"name": "GEPA", "nameHtml": "GEPA", "title": "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "ICLR '26", "url": "https://arxiv.org/abs/2507.19457", "linkLabel": "arXiv"}, {"name": "EvoCurr", "nameHtml": "EvoCurr", "title": "EvoCurr: Self-evolving Curriculum with Behavior Code Generation for Complex Decision-making", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '25", "url": "https://arxiv.org/abs/2508.09586", "linkLabel": "arXiv"}, {"name": "SATLUTION", "nameHtml": "SATLUTION", "title": "Autonomous Code Evolution Meets NP-Completeness", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '25", "url": "https://arxiv.org/abs/2509.07367", "linkLabel": "arXiv"}, {"name": "ACE", "nameHtml": "ACE", "title": "Agentic Context Engineering: Evolving Contexts for Self-Improving Language Models", "level": "L1", "prov": false, "mode": "", "comp": "Memory", "upd": "Updates harness", "venue": "ICLR '26", "url": "https://arxiv.org/abs/2510.04618", "linkLabel": "arXiv"}, {"name": "PSV", "nameHtml": "PSV", "title": "Propose, Solve, Verify: Self-Play Through Formal Verification", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "ICML '26", "url": "https://arxiv.org/abs/2512.18160", "linkLabel": "arXiv"}, {"name": "SWIRL", "nameHtml": "SWIRL", "title": "Self-Improving World Modelling with Latent Actions", "level": "L1", "prov": false, "mode": "", "comp": "World model", "upd": "Updates harness", "venue": "NeurIPS '26", "url": "https://arxiv.org/abs/2602.06130", "linkLabel": "arXiv"}, {"name": "TPGO", "nameHtml": "TPGO", "title": "Learning to Evolve: A Self-Improving Framework for Multi-Agent Systems via Textual Parameter Graph Optimization", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "ACL Findings '26", "url": "https://arxiv.org/abs/2604.20714", "linkLabel": "arXiv"}, {"name": "CoMAP", "nameHtml": "CoMAP", "title": "CoMAP: Co-Evolving World Models and Agent Policies for LLM Agents", "level": "L1", "prov": false, "mode": "", "comp": "World model", "upd": "Updates harness", "venue": "EMNLP '26", "url": "https://arxiv.org/abs/2606.02372", "linkLabel": "arXiv"}, {"name": "Self-evolving world models", "nameHtml": "Self-evolving world models", "title": "Self-Evolving World Models for LLM Agent Planning", "level": "L1", "prov": false, "mode": "", "comp": "World model", "upd": "Updates harness", "venue": "EMNLP Findings '26", "url": "https://arxiv.org/abs/2606.30639", "linkLabel": "arXiv"}, {"name": "MetaEvolve", "nameHtml": "MetaEvolve", "title": "Teaching LLMs to Self-Evolve: Cultivating Core Meta-Skills with Reinforcement Learning", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2607.21971", "linkLabel": "arXiv"}, {"name": "SERPO", "nameHtml": "SERPO", "title": "SERPO: Self-Evolving Rubric Policy Optimization for Open-Ended Test-Time Reinforcement Learning", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2607.26873", "linkLabel": "arXiv"}, {"name": "VideoHarness-RSI", "nameHtml": "VideoHarness-RSI", "title": "VideoHarness-RSI: Recursive Harness Self-Improvement for Long-Video Understanding with Frozen Vision-Language Models", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2608.24302", "linkLabel": "arXiv"}, {"name": "Recuris", "nameHtml": "Recuris", "title": "Recursive Experiential-Working Memory Evolution for Long-Horizon Agent Harnesses", "level": "L1", "prov": false, "mode": "", "comp": "Memory", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2608.24876", "linkLabel": "arXiv"}, {"name": "SCAFFOLD", "nameHtml": "SCAFFOLD", "title": "SCAFFOLD: Self-Improving Web Agents via Recursive Parametric Skill Abstraction", "level": "L1", "prov": false, "mode": "", "comp": "Tools and skills", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.05511", "linkLabel": "arXiv"}, {"name": "Dream-RSI", "nameHtml": "Dream-RSI", "title": "Dream-RSI: Recursive Self-Improvement through Evolving Worlds", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.14858", "linkLabel": "arXiv"}, {"name": "RSIAgent", "nameHtml": "RSIAgent", "title": "RSIAgent: Autonomous Exploration for Recursive Self-improvement in New Environments", "level": "L1", "prov": false, "mode": "", "comp": "World model", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.15364", "linkLabel": "arXiv"}, {"name": "RRSI", "nameHtml": "RRSI", "title": "RRSI: Regularized Recursive Self-Improvement of Agent Harnesses", "level": "L1", "prov": false, "mode": "", "comp": "Whole harness", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.24972", "linkLabel": "arXiv"}, {"name": "DCE", "nameHtml": "DCE", "title": "Recursive Self-Improvement via On-Policy Distillation for Reasoning", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.30652", "linkLabel": "arXiv"}, {"name": "Turbo Harness", "nameHtml": "Turbo Harness", "title": "Turbo Harness: Instance-Adaptive Harness Optimization", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.40330", "linkLabel": "arXiv"}, {"name": "Cross-capability RSI", "nameHtml": "Cross-capability RSI", "title": "Recursive Self-Improvement in Unified Multimodal Models", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.03002", "linkLabel": "arXiv"}, {"name": "SIGMA", "nameHtml": "SIGMA", "title": "SIGMA: Self-Improving Alignment Generalization from a Model Spec", "level": "L1", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.07935", "linkLabel": "arXiv"}, {"name": "Memento 3", "nameHtml": "Memento 3", "title": "Memento 3: Model-Based Recursive Self-Improvement through Reflective Rulebooks", "level": "L1", "prov": false, "mode": "", "comp": "World model", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.11794", "linkLabel": "arXiv"}, {"name": "Harness²", "nameHtml": "Harness²", "title": "Harness²: Recursive Agent Harnessing for an Open World", "level": "L1", "prov": false, "mode": "", "comp": "Whole harness", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.14224", "linkLabel": "arXiv"}, {"name": "HarnessMM", "nameHtml": "HarnessMM", "title": "HarnessMinusMinus: A Technical Report on Efficient Agent Harnesses", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.32813", "linkLabel": "arXiv"}, {"name": "LongCapHarness", "nameHtml": "LongCapHarness", "title": "LongCapHarness: Capability-Guided Auto-Harnessing for Long-Context Reasoning", "level": "L1", "prov": false, "mode": "", "comp": "Prompts and control code", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.10463", "linkLabel": "arXiv"}, {"name": "SciMARS", "nameHtml": "SciMARS", "title": "SciMARS: Multi-Agent Recursive Self-Improvement for Closed-Loop Scientific Discovery", "level": "L1", "prov": false, "mode": "", "comp": "Multi-agent structure", "upd": "Updates multi-agent structure", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.12552", "linkLabel": "arXiv"}, {"name": "FGSE", "nameHtml": "FGSE", "title": "When Should Agents Remember? Falsification-Gated Self-Evolution for LLM Agents", "level": "L1", "prov": false, "mode": "", "comp": "Memory", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.14326", "linkLabel": "arXiv"}, {"name": "SIM", "nameHtml": "SIM", "title": "Self-Improvement Memory Enables Continual Recursive Self-Improvement", "level": "L1", "prov": false, "mode": "", "comp": "Whole harness", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.18856", "linkLabel": "arXiv"}, {"name": "GUARD", "nameHtml": "GUARD", "title": "GUARD: Stabilizing Recursive Self-Improvement with Regret Guidance", "level": "L1", "prov": false, "mode": "", "comp": "Whole harness", "upd": "Updates harness", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.23476", "linkLabel": "arXiv"}, {"name": "WebRL", "nameHtml": "WebRL", "title": "WebRL: Training LLM Web Agents via Self-Evolving Online Curriculum Reinforcement Learning", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "ICLR '25", "url": "https://arxiv.org/abs/2411.02337", "linkLabel": "arXiv"}, {"name": "STP", "nameHtml": "STP", "title": "STP: Self-play LLM Theorem Provers with Iterative Conjecturing and Proving", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "ICML '25", "url": "https://arxiv.org/abs/2502.00212", "linkLabel": "arXiv"}, {"name": "Absolute Zero", "nameHtml": "Absolute Zero", "title": "Absolute Zero: Reinforced Self-play Reasoning with Zero Data", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "NeurIPS '25", "url": "https://arxiv.org/abs/2505.03335", "linkLabel": "arXiv"}, {"name": "CURE", "nameHtml": "CURE", "title": "Co-Evolving LLM Coder and Unit Tester via Reinforcement Learning", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "NeurIPS '25", "url": "https://arxiv.org/abs/2506.03136", "linkLabel": "arXiv"}, {"name": "REFORM", "nameHtml": "REFORM", "title": "Teach a Reward Model to Correct Itself: Reward Guided Adversarial Failure Discovery for Robust Reward Modeling", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "ACL '26", "url": "https://arxiv.org/abs/2507.06419", "linkLabel": "arXiv"}, {"name": "SQLM", "nameHtml": "SQLM", "title": "Self-Questioning Language Models", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "ICLR Workshop '26", "url": "https://arxiv.org/abs/2508.03682", "linkLabel": "arXiv"}, {"name": "CLPO", "nameHtml": "CLPO", "title": "CLPO: Curriculum Learning meets Policy Optimization for LLM Reasoning", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "arXiv '25", "url": "https://arxiv.org/abs/2509.25004", "linkLabel": "arXiv"}, {"name": "ASL", "nameHtml": "ASL", "title": "Towards Agentic Self-Learning LLMs in Search Environment", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '25", "url": "https://arxiv.org/abs/2510.14253", "linkLabel": "arXiv"}, {"name": "LaSeR", "nameHtml": "LaSeR", "title": "LaSeR: Reinforcement Learning with Last-Token Self-Rewarding", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "ICLR '26", "url": "https://arxiv.org/abs/2510.14943", "linkLabel": "arXiv"}, {"name": "Search self-play", "nameHtml": "Search self-play", "title": "Search Self-play: Pushing the Frontier of Agent Capability without Supervision", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "ICLR '26", "url": "https://arxiv.org/abs/2510.18821", "linkLabel": "arXiv"}, {"name": "OpenSIR", "nameHtml": "OpenSIR", "title": "OpenSIR: Open-Ended Self-Improving Reasoner", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "arXiv '25", "url": "https://arxiv.org/abs/2511.00602", "linkLabel": "arXiv"}, {"name": "Adversarial critic", "nameHtml": "Adversarial critic", "title": "JarvisEvo: Towards a Self-Evolving Photo Editing Agent with Synergistic Editor-Evaluator Optimization", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "CVPR '26", "url": "https://arxiv.org/abs/2511.23002", "linkLabel": "arXiv"}, {"name": "SSR", "nameHtml": "SSR", "title": "Toward Training Superintelligent Software Agents through Self-Play SWE-RL", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "ICML '26", "url": "https://arxiv.org/abs/2512.18552", "linkLabel": "arXiv"}, {"name": "CoNL", "nameHtml": "CoNL", "title": "Conversation for Non-verifiable Learning: Self-Evolving LLMs through Meta-Evaluation", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "ICML '26", "url": "https://arxiv.org/abs/2601.21464", "linkLabel": "arXiv"}, {"name": "Rubrics", "nameHtml": "Rubrics", "title": "Reinforcing Chain-of-Thought Reasoning with Self-Evolving Rubrics", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2602.10885", "linkLabel": "arXiv"}, {"name": "EvoEnv", "nameHtml": "EvoEnv", "title": "Learning to Build the Environment: Self-Evolving Reasoning RL via Verifiable Environment Synthesis", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2605.14392", "linkLabel": "arXiv"}, {"name": "ICRL", "nameHtml": "ICRL", "title": "ICRL: Learning to Internalize Self-Critique with Reinforcement Learning", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2605.15224", "linkLabel": "arXiv"}, {"name": "ACE", "nameHtml": "ACE", "title": "ACE: Self-Evolving LLM Coding Framework via Adversarial Unit Test Generation and Preference Optimization", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "ICLR Workshop '26", "url": "https://arxiv.org/abs/2605.16299", "linkLabel": "arXiv"}, {"name": "RefGRPO", "nameHtml": "RefGRPO", "title": "Closing the Reflection Gap: A Free Calibration Bonus for Agentic RL", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2606.14211", "linkLabel": "arXiv"}, {"name": "SkillMentor", "nameHtml": "SkillMentor", "title": "SkillMentor: LLM Agent Self-Evolution via Learning Blind-Spot Diagnosis", "level": "L2", "prov": true, "mode": "", "comp": "Tools and skills", "upd": "Updates harness, environment", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2607.27360", "linkLabel": "arXiv"}, {"name": "SPADE", "nameHtml": "SPADE", "title": "SPADE: Self-Play in Adaptive Synthetic Executable Environments", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2608.19197", "linkLabel": "arXiv"}, {"name": "J-Zero", "nameHtml": "J-Zero", "title": "J-Zero: Unified Challenger–Solver–Judge Self-Evolution from Zero Data", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2608.26582", "linkLabel": "arXiv"}, {"name": "DiagEvo", "nameHtml": "DiagEvo", "title": "Learning What to Practice: Diagnosis-Guided Self-Evolution for Language Models", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, environment", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.00768", "linkLabel": "arXiv"}, {"name": "UnifiedPlayers", "nameHtml": "UnifiedPlayers", "title": "UnifiedPlayers: Enhance Tool-Integrated Reasoning in Agentic Reinforcement Learning", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.20089", "linkLabel": "arXiv"}, {"name": "CoVer", "nameHtml": "CoVer", "title": "Information-Gain Rewards over Diversity-Pruned Tests: GT-Anchored Verifier Co-Training for Reliable Code Generation", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.21208", "linkLabel": "arXiv"}, {"name": "V-Gym", "nameHtml": "V-Gym", "title": "V-Gym: Enhancing Agentic Visual Reasoning via Skill-Data Co-Evolution", "level": "L2", "prov": false, "mode": "", "comp": "Tools and skills", "upd": "Updates harness, environment", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.34682", "linkLabel": "arXiv"}, {"name": "FAULT", "nameHtml": "FAULT", "title": "My FAULT: Self-Diagnosis as Credit Assignment in Self-Evolving Agentic Reinforcement Learning", "level": "L2", "prov": false, "mode": "", "comp": "Weights", "upd": "Updates model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.01161", "linkLabel": "arXiv"}, {"name": "RIWANav", "nameHtml": "RIWANav", "title": "RIWANav: Recursive World-Action Models with Self-Improvement for Urban Navigation", "level": "L2", "prov": true, "mode": "", "comp": "World model", "upd": "Updates harness, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.08640", "linkLabel": "arXiv"}, {"name": "STOP", "nameHtml": "STOP", "title": "Self-Taught Optimizer (STOP): Recursively Self-Improving Code Generation", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "COLM '24", "url": "https://arxiv.org/abs/2310.02304", "linkLabel": "arXiv"}, {"name": "Gödel Agent", "nameHtml": "Gödel Agent", "title": "Gödel Agent: A Self-Referential Agent Framework for Recursive Self-Improvement", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "ACL '25", "url": "https://arxiv.org/abs/2410.04444", "linkLabel": "arXiv"}, {"name": "SICA", "nameHtml": "SICA", "title": "A Self-Improving Coding Agent", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "ICLR Workshop '25", "url": "https://arxiv.org/abs/2504.15228", "linkLabel": "arXiv"}, {"name": "DGM", "nameHtml": "DGM", "title": "Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "ICLR '26", "url": "https://arxiv.org/abs/2505.22954", "linkLabel": "arXiv"}, {"name": "SEAL", "nameHtml": "SEAL", "title": "Self-Adapting Language Models", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "NeurIPS '25", "url": "https://arxiv.org/abs/2506.10943", "linkLabel": "arXiv"}, {"name": "HGM", "nameHtml": "HGM", "title": "Huxley-Gödel Machine: Human-Level Coding Agent Development by an Approximation of the Optimal Self-Improving Machine", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "ICLR '26", "url": "https://arxiv.org/abs/2510.21614", "linkLabel": "arXiv"}, {"name": "Self-edit templates", "nameHtml": "Self-edit templates", "title": "Search over Self-Edit Strategies for LLM Adaptation", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2601.14532", "linkLabel": "arXiv"}, {"name": "GEA", "nameHtml": "GEA", "title": "Group-Evolving Agents: Open-Ended Self-Improvement via Experience Sharing", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "ICLR Workshop '26", "url": "https://arxiv.org/abs/2602.04837", "linkLabel": "arXiv"}, {"name": "MASS", "nameHtml": "MASS", "title": "Test-Time Meta-Adaptation with Self-Synthesis", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "ICLR Workshop '26", "url": "https://arxiv.org/abs/2603.03524", "linkLabel": "arXiv"}, {"name": "Hyperagents", "nameHtml": "Hyperagents", "title": "Hyperagents", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2603.19461", "linkLabel": "arXiv"}, {"name": "SOLAR", "nameHtml": "SOLAR", "title": "SOLAR: A Self-Optimizing Open-Ended Autonomous Agent for Lifelong Learning and Continual Adaptation", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "AAAI Bridge '26", "url": "https://arxiv.org/abs/2605.20189", "linkLabel": "arXiv"}, {"name": "Sleep", "nameHtml": "Sleep", "title": "Language Models Need Sleep: Learning to Self-Modify and Consolidate Memories", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2606.03979", "linkLabel": "arXiv"}, {"name": "SePO", "nameHtml": "SePO", "title": "SePO: Self-Evolving Prompt Agent for System Prompt Optimization", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "NeurIPS '26", "url": "https://arxiv.org/abs/2606.04465", "linkLabel": "arXiv"}, {"name": "Self-Harness", "nameHtml": "Self-Harness", "title": "Self-Harness: Harnesses That Improve Themselves", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2606.09498", "linkLabel": "arXiv"}, {"name": "MetaSkill-Evolve", "nameHtml": "MetaSkill-Evolve", "title": "MetaSkill-Evolve: Recursive Self-Improvement of LLM Agents via Two-Timescale Meta-Skill Evolution", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Tools and skills", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2607.05297", "linkLabel": "arXiv"}, {"name": "Lean agent", "nameHtml": "Lean agent", "title": "Self-Modifying Lean Proof Agents with Verifier-Grounded Benchmark Coevolution", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2607.17352", "linkLabel": "arXiv"}, {"name": "MGM", "nameHtml": "MGM", "title": "Mendel Gödel Machine: Recursive Self-Improving Coding Agents via Comparative Evolution", "level": "L3", "prov": false, "mode": "Explicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2608.07645", "linkLabel": "arXiv"}, {"name": "HSI", "nameHtml": "HSI", "title": "Hierarchical Self-Improvement: A Framework for Task-Specific Evolvable Agent Harnesses", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2608.08466", "linkLabel": "arXiv"}, {"name": "SIFT", "nameHtml": "SIFT", "title": "Self Improvement via Fast Tree-search", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.19526", "linkLabel": "arXiv"}, {"name": "Hyper agent", "nameHtml": "Hyper agent", "title": "Hyper Algorithm Design Agent: Evolving Learnable Optimizer from Zero", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.35328", "linkLabel": "arXiv"}, {"name": "SelfSearch", "nameHtml": "SelfSearch", "title": "SelfSearch: Reward-Free Search for Self-Improving Agents", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.37968", "linkLabel": "arXiv"}, {"name": "Self-evolving harness", "nameHtml": "Self-evolving harness", "title": "Self-Evolving Harness on Multiple Tasks with the Agent as Its Own Optimizer", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2609.38372", "linkLabel": "arXiv"}, {"name": "VERSE", "nameHtml": "VERSE", "title": "VERSE: Verified Self-Evolving Optimizer for Agent Harnesses", "level": "L3", "prov": false, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.02616", "linkLabel": "arXiv"}, {"name": "HMED", "nameHtml": "HMED", "title": "Learning from Revision Consequences: Hindsight Meta-Experience Distillation for Self-Improving Agents", "level": "L3", "prov": true, "mode": "Explicit", "comp": "Tools and skills", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.07979", "linkLabel": "arXiv"}, {"name": "PhysEvo", "nameHtml": "PhysEvo", "title": "PhysEvo: Astra Can Act, Let It", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Tools and skills", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.08995", "linkLabel": "arXiv"}, {"name": "Multi-agent self-supervision", "nameHtml": "Multi-agent self-supervision", "title": "Recursive Self-Improvement through Multi-Agent Self-Supervision", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.12176", "linkLabel": "arXiv"}, {"name": "IDM", "nameHtml": "IDM", "title": "Predict Before You Modify: Learning Improvement Dynamics for Self-Evolving Agents", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.13991", "linkLabel": "arXiv"}, {"name": "RSIPO", "nameHtml": "RSIPO", "title": "RSIPO: Recursive Self-Improving Policy Optimization for Agentic Reinforcement Learning via Skill-Policy Co-Evolution", "level": "L3", "prov": true, "mode": "Explicit", "comp": "Weights and harness", "upd": "Updates harness, improver, model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.15772", "linkLabel": "arXiv"}, {"name": "RSIFlow", "nameHtml": "RSIFlow", "title": "RSIFlow: Adaptive Self-Improvement Workflows with an Evolving Meta-Agent", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Weights and harness", "upd": "Updates harness, improver, model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.21791", "linkLabel": "arXiv"}, {"name": "R²Orch", "nameHtml": "R²Orch", "title": "R²Orch: Recursive Self-Improvement for Agent Orchestration via Self-Play within a Skill-Internalization Loop", "level": "L3", "prov": true, "mode": "Explicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.22740", "linkLabel": "arXiv"}, {"name": "RSI on a budget", "nameHtml": "RSI on a budget", "title": "Recursive Self-Improvement on a Budget: Scoring Code Edits Before They Run", "level": "L3", "prov": true, "mode": "Explicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.29121", "linkLabel": "arXiv"}, {"name": "Organon", "nameHtml": "Organon", "title": "Organon: From Evolutionary Search to Recursive Self-Improving Agents for Scientific Discovery", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.33046", "linkLabel": "arXiv"}, {"name": "Skill∞", "nameHtml": "Skill<sup>∞<\/sup>", "title": "Skill∞: Recursive Self-Improvement for Agent Skill Optimization", "level": "L3", "prov": true, "mode": "Explicit", "comp": "Tools and skills", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2610.35434", "linkLabel": "arXiv"}, {"name": "BOXBOX", "nameHtml": "BOXBOX", "title": "BOXBOX: Recursive Harness Self-Improvement for Long-Running Performance Optimization", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.09218", "linkLabel": "arXiv"}, {"name": "JoMoHa", "nameHtml": "JoMoHa", "title": "JoMoHa: Joint Model–Harness Optimization with Reinforcement Learning", "level": "L3", "prov": true, "mode": "Explicit", "comp": "Weights and harness", "upd": "Updates harness, improver, model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.11499", "linkLabel": "arXiv"}, {"name": "ELITE", "nameHtml": "ELITE", "title": "Evaluation-Free Recursive Self-Improvement for Coding Agents", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts, control code, and tools", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.21056", "linkLabel": "arXiv"}, {"name": "Self-rewriting", "nameHtml": "Self-rewriting", "title": "Language Models Can Rewrite Their Own Weights", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.21885", "linkLabel": "arXiv"}, {"name": "MedicalRSI", "nameHtml": "MedicalRSI", "title": "MedicalRSI: Medical Recursive Self-Improving Agents via Clinical Model-Harness Co-Evolution", "level": "L3", "prov": true, "mode": "Explicit", "comp": "Weights and harness", "upd": "Updates harness, improver, model", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.26806", "linkLabel": "arXiv"}, {"name": "EvoViM", "nameHtml": "EvoViM", "title": "EvoViM: Recursively Self-Evolving Visual Agents for Exploration with Deferred Queries", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Prompts and control code", "upd": "Updates harness, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.28574", "linkLabel": "arXiv"}, {"name": "Self-WSP", "nameHtml": "Self-WSP", "title": "Self-WSP: Can Language Models Improve Themselves Through Weight-Space Programming?", "level": "L3", "prov": true, "mode": "Implicit", "comp": "Weights", "upd": "Updates model, improver", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2611.28833", "linkLabel": "arXiv"}, {"name": "RQGM", "nameHtml": "RQGM", "title": "The Red Queen Gödel Machine: Co-Evolving Agents and Their Evaluators", "level": "L4", "prov": false, "mode": "Explicit", "comp": "Prompts and control code", "upd": "Updates harness, improver, validation", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2606.26294", "linkLabel": "arXiv"}, {"name": "HASE", "nameHtml": "HASE", "title": "Harness-Aware Self-Evolving: Co-Evolving Model Weights, Harness, and Task Solutions", "level": "L4", "prov": true, "mode": "Implicit", "comp": "Weights and harness", "upd": "Updates harness, improver, model, criteria", "venue": "arXiv '26", "url": "https://arxiv.org/abs/2607.03935", "linkLabel": "arXiv"}];
+const state = { level: 'all', mode: 'all', q: '' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function render() {
+  const q = state.q.trim().toLowerCase();
+  const rows = DATA.filter(d =>
+    (state.level === 'all' || d.level === state.level) &&
+    (state.mode === 'all' || d.mode === state.mode) &&
+    (!q || (d.name + ' ' + d.title + ' ' + d.comp + ' ' + d.upd + ' ' + d.venue).toLowerCase().includes(q)));
+  document.getElementById('count').textContent = rows.length + ' of ' + DATA.length + ' methods';
+  const tb = document.getElementById('rows');
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No methods match these filters.</td></tr>'; return; }
+  tb.innerHTML = rows.map(d => '<tr>' +
+    '<td><div class="name">' + d.nameHtml + '</div><div class="title">' + esc(d.title) + '</div></td>' +
+    '<td><span class="lvl ' + d.level + '">' + d.level + (d.prov ? '†' : '') + '</span></td>' +
+    '<td class="hide-sm"><div class="upd">' + esc(d.comp) + '<small>' + esc(d.upd) + '</small></div></td>' +
+    '<td>' + (d.mode ? '<span class="md ' + d.mode + '">' + d.mode + '</span>' : '<span class="dash">–</span>') + '</td>' +
+    '<td class="hide-sm"><span class="venue">' + esc(d.venue) + '</span></td>' +
+    '<td>' + (d.url ? '<a class="ax" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.linkLabel) + '</a>' : '') + '</td>' +
+    '</tr>').join('');
+}
+function bindSeg(id, key) {
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b));
+    state[key] = b.dataset.v; render();
+  }));
+}
+bindSeg('f-level', 'level'); bindSeg('f-mode', 'mode');
+document.getElementById('f-q').addEventListener('input', e => { state.q = e.target.value; render(); });
+document.querySelectorAll('.lv[data-level]').forEach(card => card.addEventListener('click', () => {
+  const btn = document.querySelector('#f-level button[data-v="' + card.dataset.level + '"]');
+  if (btn) btn.click();
+  document.getElementById('explorer').scrollIntoView({ behavior: 'smooth' });
+}));
+document.getElementById('copy-bib').addEventListener('click', async e => {
+  const label = e.currentTarget.querySelector('span');
+  try { await navigator.clipboard.writeText(document.getElementById('bib-text').textContent); label.textContent = 'Copied'; }
+  catch (err) { label.textContent = 'Select and copy'; }
+  setTimeout(() => { label.textContent = 'Copy'; }, 1800);
+});
+render();
+</script>
+</body>
+</html>
