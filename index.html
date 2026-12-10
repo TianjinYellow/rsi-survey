@@ -148,6 +148,10 @@ h3 { margin: 0 0 6px; font-size: 17px; line-height: 1.3; letter-spacing: -.01em;
 .timebox .pill { margin: 3px 4px 3px 0; }
 .timebox .pill i { font-style: normal; color: var(--muted); font-weight: 600; margin-left: 4px; }
 .caption { margin-top: 14px; color: var(--muted); font-size: 13px; }
+.figure { margin: 22px 0 0; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; background: var(--paper-soft); }
+.image-frame { padding: 18px; background: var(--paper-soft); }
+.image-frame img { display: block; width: 100%; height: auto; border-radius: 16px; background: #fff; }
+.fig-caption { border-top: 1px solid var(--line); padding: 12px 16px; color: var(--muted); font-size: 13px; }
 
 /* organization */
 .org { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 22px; }
@@ -330,8 +334,12 @@ pre { margin: 0; padding: 18px; border-radius: 20px; background: #101828; color:
 <section id="timeline" class="card">
   <div class="section-title">
     <div><p class="kicker">Timeline</p><h2>Self-improving systems over time</h2></div>
-    <p class="side-note">A selection of works by the year of their first public version, with the institution of the first author (Fig. 1 of the survey).</p>
+    <p class="side-note">A selection of works by the year of their first public version. The period boxes below list the same works with the institution of the first author.</p>
   </div>
+  <figure class="figure">
+    <div class="image-frame"><a href="figure1-timeline.webp" target="_blank" rel="noopener"><img src="figure1-timeline.webp" width="2398" height="999" loading="lazy" alt="Figure 1 of the survey: a timeline of self-improving systems from 2022 to 2026, with iterative works above the branch and recursive works below it, each labeled with the logo of the first author's institution."></a></div>
+    <figcaption class="fig-caption"><strong>Figure 1.</strong> Self-improving systems over the past five years (2022–2026). Works above the timeline are iterative (ISI: L1 or L2), with a static improver; works below it are recursive (RSI: L3 or L4), with an improver that updates itself. Each work is labeled with the institution of its first author.</figcaption>
+  </figure>
   <div class="track-label iter"><span class="dot"></span>Iterative self-improvement <span class="sub">L1 and L2: the improver is static</span></div>
   <div class="timeline-grid"><div class="timebox"><div class="date">2022–2023</div><span class="pill">STaR<i>Stanford</i></span><span class="pill">Const. AI<i>Anthropic</i></span><span class="pill">Self-Instruct<i>UW</i></span><span class="pill">Reflexion<i>Northeastern</i></span><span class="pill">Voyager<i>NVIDIA</i></span><span class="pill">OPRO<i>DeepMind</i></span><span class="pill">Promptbreeder<i>DeepMind</i></span><span class="pill">FunSearch<i>DeepMind</i></span></div><div class="timebox"><div class="date">2024</div><span class="pill">Self-Rewarding<i>Meta</i></span><span class="pill">TextGrad<i>Stanford</i></span><span class="pill">ADAS<i>UBC</i></span><span class="pill">SCoRe<i>DeepMind</i></span><span class="pill">AFlow<i>DeepWisdom</i></span></div><div class="timebox"><div class="date">2025</div><span class="pill">rStar-Math<i>Microsoft</i></span><span class="pill">STP<i>Stanford</i></span><span class="pill">TTRL<i>Tsinghua</i></span><span class="pill">Absolute Zero<i>Tsinghua</i></span><span class="pill">AlphaEvolve<i>DeepMind</i></span><span class="pill">CURE<i>UChicago</i></span><span class="pill">GEPA<i>Berkeley</i></span><span class="pill">SvS<i>UCLA</i></span><span class="pill">SQLM<i>CMU</i></span><span class="pill">LaSeR<i>RUC</i></span><span class="pill">ACE<i>Stanford</i></span><span class="pill">ASL<i>CASIA</i></span><span class="pill">SSR<i>Meta</i></span><span class="pill">Search Self-play<i>Alibaba</i></span><span class="pill">MemEvolve<i>OPPO</i></span></div><div class="timebox"><div class="date">2026</div><span class="pill">SOAR<i>MIT</i></span><span class="pill">Dr. Zero<i>Meta</i></span><span class="pill">AC/DC<i>Sakana AI</i></span><span class="pill">TacoMAS<i>CMU</i></span><span class="pill">EvoEnv<i>Tencent</i></span><span class="pill">SPADE<i>UW</i></span><span class="pill">CrossFit<i>Rutgers</i></span><span class="pill">RRSI<i>Google</i></span><span class="pill">MindMemOS<i>Huawei</i></span><span class="pill">Dream-RSI<i>Google</i></span><span class="pill">FAULT<i>Alibaba</i></span><span class="pill">EmbodiedRSI<i>Columbia</i></span></div></div>
   <div class="track-label rec"><span class="dot"></span>Recursive self-improvement <span class="sub">L3 and L4: the improver updates itself</span></div>
